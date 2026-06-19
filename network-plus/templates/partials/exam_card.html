@@ -1,0 +1,39 @@
+{# One exam question. Deliberately answer-free: no is_correct, no feedback — the
+   server grades on submit. Selection state lives in the inputs themselves (radios
+   / a text field) so submitting the form captures every answer with no JS state.
+   Context: q (exam view dict), idx (0-based position). #}
+<div class="exam-card" data-qid="{{ q.id }}" data-idx="{{ idx }}"{% if idx > 0 %} hidden{% endif %}>
+  <span class="qtype">{{ 'scenario' if q.qtype == 'scn' else ('terminal' if q.qtype == 'term' else ('hotspot' if q.qtype == 'hotspot' else 'multiple choice')) }} · {{ q.concept_label }}</span>
+  <p class="qtext">{{ q.prompt_html | safe }}</p>
+
+  {% if q.qtype == 'term' %}
+    <div class="exam-term">
+      <span class="exam-term-prompt">{{ q.term_prompt }}</span>
+      <input type="text" class="exam-term-input" name="term_{{ q.id }}"
+             autocomplete="off" autocapitalize="off" spellcheck="false"
+             placeholder="type the command…">
+    </div>
+  {% elif q.qtype == 'hotspot' %}
+    {# regions are labels wrapping a hidden radio; selecting checks it. No answer
+       leaked — exam_submit grades ans_<qid> against is_correct server-side. #}
+    <div class="hotspot">
+      <img src="{{ url_for('static', filename=q.image_path) }}" alt="diagram" class="hotspot-img">
+      {% for o in q.options %}
+        <label class="exam-hotspot-region"
+               style="left:{{ o.region.x }}%;top:{{ o.region.y }}%;width:{{ o.region.w }}%;height:{{ o.region.h }}%;"
+               title="{{ o.text_html | striptags }}">
+          <input type="radio" name="ans_{{ q.id }}" value="{{ o.id }}">
+        </label>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="qopts">
+      {% for o in q.options %}
+        <label class="qopt exam-opt">
+          <input type="radio" name="ans_{{ q.id }}" value="{{ o.id }}">
+          <span class="key">{{ o.key }}</span><span>{{ o.text_html | safe }}</span>
+        </label>
+      {% endfor %}
+    </div>
+  {% endif %}
+</div>

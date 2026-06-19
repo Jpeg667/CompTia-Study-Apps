@@ -1,0 +1,312 @@
+/* ============================================================
+   APP ADDITIONS — new interactive components layered on the house theme.
+   Everything here reuses the existing design tokens so it reads as one set.
+   ============================================================ */
+
+/* ---- terminal-entry question (xterm.js lives inside a quiz card) ---- */
+.qterm .termq-emu{
+  background:#0a0f17;border:1px solid var(--border);border-radius:10px;
+  padding:10px 12px;margin:4px 0 10px;min-height:78px;
+}
+/* xterm injects its own canvas/rows; just make the host blend in */
+.qterm .termq-emu .xterm{padding:0;}
+.qterm .termq-emu .xterm-viewport{background:transparent!important;}
+.termq-hint{font-family:var(--mono);font-size:.72rem;color:var(--text-faint);margin-top:2px;}
+.termq-hint kbd{
+  font-family:var(--mono);font-size:.7rem;color:var(--cyan);
+  border:1px solid var(--border);border-radius:5px;padding:1px 6px;background:var(--surface-2);
+}
+/* the locked-state transcript line for a terminal question */
+.termq-transcript{
+  font-family:var(--mono);font-size:.82rem;background:#0a0f17;border:1px solid var(--border);
+  border-radius:9px;padding:10px 13px;margin:4px 0 10px;color:#d6e6e6;overflow-x:auto;white-space:pre;
+}
+.termq-transcript .prompt{color:var(--cyan);}
+.termq-transcript .typed.ok{color:var(--green);}
+.termq-transcript .typed.no{color:var(--red);}
+.termq-transcript .expected{color:var(--text-faint);}
+
+/* ---- ApexCharts mastery radial (sits beside the heat map) ---- */
+.mastery-grid{display:grid;grid-template-columns:1fr;gap:18px;margin:16px 0 4px;}
+@media(min-width:720px){.mastery-grid{grid-template-columns:1fr 220px;align-items:center;}}
+.mastery-chart{min-height:200px;}
+/* ApexCharts renders its own SVG; keep its tooltip on-theme */
+.apexcharts-tooltip{
+  background:var(--surface-2)!important;border:1px solid var(--border)!important;
+  color:var(--text)!important;font-family:var(--mono)!important;box-shadow:none!important;
+}
+.apexcharts-tooltip-title{background:var(--surface-3)!important;border-bottom:1px solid var(--border)!important;}
+
+/* ---- review calendar (cal-heatmap-style grid, hand-rolled, no extra dep) ---- */
+.calmap-wrap{margin:18px 0 4px;}
+.calmap{display:flex;flex-wrap:wrap;gap:3px;}
+.calmap .day{
+  width:13px;height:13px;border-radius:3px;background:var(--surface-3);
+  border:1px solid var(--border-soft);
+}
+.calmap .day.l1{background:rgba(82,224,138,.30);border-color:rgba(82,224,138,.30);}
+.calmap .day.l2{background:rgba(82,224,138,.55);border-color:rgba(82,224,138,.55);}
+.calmap .day.l3{background:rgba(82,224,138,.80);border-color:rgba(82,224,138,.80);}
+.calmap .day.l4{background:var(--green);border-color:var(--green);}
+.calmap-key{font-family:var(--mono);font-size:.68rem;color:var(--text-faint);margin-top:8px;display:flex;align-items:center;gap:6px;}
+.calmap-key .day{width:11px;height:11px;}
+
+/* ---- in-doc images / diagrams open in a lightbox ---- */
+.figure{margin:20px 0;text-align:center;}
+.figure img{max-width:100%;border:1px solid var(--border);border-radius:11px;cursor:zoom-in;}
+.figure figcaption{font-family:var(--mono);font-size:.72rem;color:var(--text-faint);margin-top:8px;}
+
+/* GLightbox themed to the dark surface */
+.glightbox-clean .gslide-description{background:var(--surface-2);}
+.glightbox-clean .gslide-title{color:var(--text);font-family:var(--display);}
+.glightbox-clean .gslide-desc{color:var(--text-dim);}
+
+/* ============================================================
+   BATCH 1 — scope selector, forecast, daily ring, retention, mistake log
+   ============================================================ */
+
+/* ---- drill scope dropdown ---- */
+.drill-scope{
+  font-family:var(--mono);font-size:.74rem;color:var(--text-dim);
+  background:var(--surface-3);border:1px solid var(--border);border-radius:8px;
+  padding:9px 12px;cursor:pointer;
+}
+.drill-scope:focus{outline:none;border-color:var(--cyan);color:var(--text);}
+
+/* ---- at-a-glance stats row (ring + forecast + retention) ---- */
+.drill-stats{
+  display:flex;flex-wrap:wrap;align-items:center;gap:22px;
+  margin:18px 0 4px;padding:14px 16px;
+  background:var(--surface);border:1px solid var(--border-soft);border-radius:11px;
+}
+
+/* daily ring */
+.ring-wrap{position:relative;width:64px;height:64px;flex:none;}
+.ring{transform:rotate(-90deg);}          /* start the arc at 12 o'clock */
+.ring-bg,.ring-fg{fill:none;stroke-width:6;}
+.ring-bg{stroke:var(--surface-3);}
+.ring-fg{
+  stroke:var(--cyan);stroke-linecap:round;
+  stroke-dasharray:163.36;                /* 2πr, r=26 */
+  stroke-dashoffset:163.36;               /* full = empty; app.js lowers it */
+  transition:stroke-dashoffset .5s ease;
+}
+.ring-wrap.full .ring-fg{stroke:var(--green);}   /* 100% turns green */
+.ring-label{
+  position:absolute;inset:0;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;line-height:1;
+}
+.ring-label b{font-family:var(--display);font-size:.92rem;color:var(--text);}
+.ring-label span{font-family:var(--mono);font-size:.52rem;color:var(--text-faint);text-transform:uppercase;letter-spacing:.08em;margin-top:2px;}
+
+/* forecast triplet */
+.forecast{display:flex;gap:20px;}
+.forecast .fc{display:flex;flex-direction:column;line-height:1.1;}
+.forecast .fc b{font-family:var(--display);font-size:1.4rem;color:var(--cyan);}
+.forecast .fc span{font-family:var(--mono);font-size:.62rem;color:var(--text-faint);text-transform:uppercase;letter-spacing:.06em;margin-top:3px;}
+
+/* retention badge */
+.retention{display:flex;align-items:center;gap:7px;margin-left:auto;}
+.retention .ret-star{color:var(--green);font-size:1.1rem;}
+.retention b{font-family:var(--display);font-size:1.4rem;color:var(--green);}
+.retention span{font-family:var(--mono);font-size:.62rem;color:var(--text-faint);text-transform:uppercase;letter-spacing:.06em;}
+
+/* retained star on a heat-map cell */
+.hm .cell .cell-star{margin-left:auto;color:var(--green);font-size:.8rem;}
+.hm .cell.retained{border-color:rgba(82,224,138,.4);}
+
+/* ---- mistake log ---- */
+.mistakes{margin-top:18px;border-top:1px solid var(--border-soft);padding-top:14px;}
+.mistakes-toggle{
+  font-family:var(--mono);font-size:.72rem;letter-spacing:.04em;color:var(--text-dim);
+  background:var(--surface-3);border:1px solid var(--border);border-radius:8px;
+  padding:7px 14px;cursor:pointer;transition:all .15s;
+}
+.mistakes-toggle:hover{color:var(--text);border-color:var(--amber);}
+.mistakes-toggle.open{color:var(--amber);border-color:var(--amber);}
+.mistakes-body{margin-top:12px;}
+.mistakes-body:empty{margin-top:0;}
+.mistakes-empty{font-size:.86rem;color:var(--text-faint);}
+.mistakes-list{display:grid;gap:10px;}
+.mistake{
+  background:var(--surface);border:1px solid var(--border-soft);
+  border-left:3px solid var(--red);border-radius:0 9px 9px 0;padding:12px 15px;
+}
+.mistake.recovered{border-left-color:var(--green);}
+.mistake-head{display:flex;align-items:center;gap:10px;margin-bottom:7px;}
+.mistake-concept{font-family:var(--mono);font-size:.66rem;text-transform:uppercase;letter-spacing:.1em;color:var(--text-faint);}
+.mistake-badge{font-family:var(--mono);font-size:.6rem;text-transform:uppercase;letter-spacing:.06em;border-radius:20px;padding:2px 9px;border:1px solid;}
+.mistake-badge.ok{color:var(--green);border-color:rgba(82,224,138,.4);background:rgba(82,224,138,.08);}
+.mistake-badge.no{color:var(--red);border-color:rgba(255,90,122,.4);background:rgba(255,90,122,.08);}
+.mistake-q{color:var(--text);font-size:.9rem;font-weight:500;margin:0 0 9px;}
+.mistake-dl{display:grid;grid-template-columns:max-content 1fr;gap:5px 14px;margin:0;}
+.mistake-dl dt{font-family:var(--mono);font-size:.7rem;white-space:nowrap;padding-top:2px;color:var(--text-faint);}
+.mistake-dl dt.ok{color:var(--green);} .mistake-dl dt.no{color:var(--red);}
+.mistake-dl dd{margin:0;color:var(--text-dim);font-size:.84rem;}
+@media(max-width:560px){.mistake-dl{grid-template-columns:1fr;gap:1px 0;}.mistake-dl dd{margin-bottom:7px;}}
+
+/* ============================================================
+   BATCH 2 — misconception engine (at-the-moment flag + review panel)
+   ============================================================ */
+
+/* the broken-model callout shown under the verdict on a tagged miss */
+.misc-flag{
+  margin:0 0 12px;padding:10px 13px;border-radius:9px;
+  background:rgba(247,183,64,.08);border:1px solid rgba(247,183,64,.3);border-left:3px solid var(--amber);
+}
+.misc-flag-label{
+  font-family:var(--display);font-weight:600;font-size:.74rem;letter-spacing:.04em;
+  color:var(--amber);display:block;margin-bottom:4px;
+}
+.misc-flag p{margin:0;color:var(--text-dim);font-size:.84rem;}
+
+/* the two review-panel toggles sit on one row */
+.mistakes-toggle + .mistakes-toggle{margin-left:8px;}
+
+/* broken mental models panel */
+.misc-empty{font-size:.86rem;color:var(--text-faint);}
+.misc-list{display:grid;gap:10px;}
+.misc-row{
+  background:var(--surface);border:1px solid var(--border-soft);
+  border-left:3px solid var(--amber);border-radius:0 9px 9px 0;padding:12px 15px;
+}
+.misc-row-head{display:flex;align-items:center;gap:10px;margin-bottom:5px;}
+.misc-name{font-family:var(--display);font-weight:600;font-size:.92rem;color:var(--text);}
+.misc-count{
+  font-family:var(--mono);font-size:.72rem;color:var(--amber);
+  border:1px solid rgba(247,183,64,.4);background:rgba(247,183,64,.08);
+  border-radius:20px;padding:1px 9px;
+}
+.misc-blurb{margin:0 0 10px;color:var(--text-dim);font-size:.85rem;}
+.misc-drill{
+  font-family:var(--display);font-weight:600;font-size:.78rem;color:var(--cyan);
+  background:transparent;border:1px solid var(--cyan);border-radius:8px;
+  padding:6px 14px;cursor:pointer;transition:all .15s;
+}
+.misc-drill:hover{background:rgba(42,216,216,.1);}
+
+/* ============================================================
+   BATCH 3 — exam simulator (setup, timed shell, navigator, review)
+   ============================================================ */
+
+/* ---- setup row ---- */
+.exam-setup{display:flex;flex-wrap:wrap;align-items:flex-end;gap:14px;margin:8px 0 4px;}
+.exam-setup label{display:flex;flex-direction:column;gap:5px;font-family:var(--mono);font-size:.68rem;text-transform:uppercase;letter-spacing:.08em;color:var(--text-faint);}
+.exam-setup select{
+  font-family:var(--mono);font-size:.82rem;color:var(--text-dim);
+  background:var(--surface-3);border:1px solid var(--border);border-radius:8px;padding:9px 12px;cursor:pointer;
+}
+.exam-setup select:focus{outline:none;border-color:var(--cyan);color:var(--text);}
+
+/* ---- live exam shell ---- */
+.exam-form{margin-top:16px;}
+.exam-bar{
+  display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+  background:var(--surface-2);border:1px solid var(--border);border-radius:11px;
+  padding:12px 16px;position:sticky;top:8px;z-index:30;
+}
+.exam-timer{font-family:var(--display);font-weight:700;font-size:1.3rem;color:var(--cyan);letter-spacing:.04em;min-width:74px;}
+.exam-timer.warn{color:var(--amber);} .exam-timer.crit{color:var(--red);animation:pulse 1s infinite;}
+@keyframes pulse{50%{opacity:.5;}}
+.exam-pos{font-family:var(--mono);font-size:.78rem;color:var(--text-dim);}
+.exam-pos span{color:var(--cyan);}
+.exam-dots{display:flex;flex-wrap:wrap;gap:5px;flex:1;}
+.exam-dot{
+  width:22px;height:22px;border-radius:6px;border:1px solid var(--border);
+  background:var(--surface-3);color:var(--text-faint);font-family:var(--mono);font-size:.64rem;
+  cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;transition:all .12s;
+}
+.exam-dot.answered{border-color:var(--cyan);color:var(--cyan);background:rgba(42,216,216,.1);}
+.exam-dot.flagged{border-color:var(--amber);color:var(--amber);background:rgba(247,183,64,.12);}
+.exam-dot.current{outline:2px solid var(--cyan);outline-offset:1px;}
+.exam-submit{
+  margin-left:auto;font-family:var(--display);font-weight:700;font-size:.82rem;color:#06222a;
+  background:linear-gradient(90deg,var(--cyan),var(--green));border:none;border-radius:8px;padding:9px 18px;cursor:pointer;
+}
+
+/* ---- exam cards (answer-free) ---- */
+.exam-cards{margin:16px 0;}
+.exam-card{
+  background:linear-gradient(160deg,rgba(42,216,216,.04),var(--surface));
+  border:1px solid var(--border);border-radius:11px;padding:18px 20px;
+}
+.exam-card[hidden]{display:none;}
+.exam-card .qtype{display:inline-block;font-family:var(--mono);font-size:.62rem;letter-spacing:.08em;text-transform:uppercase;color:var(--cyan);border:1px solid rgba(42,216,216,.35);border-radius:20px;padding:2px 9px;margin:0 0 10px;}
+.exam-card .qtext{color:var(--text);font-weight:500;margin:0 0 14px;font-size:.96rem;line-height:1.55;}
+/* radio styled as a selectable option */
+.exam-opt{position:relative;cursor:pointer;}
+.exam-opt input{position:absolute;opacity:0;pointer-events:none;}
+.exam-opt:has(input:checked){border-color:var(--cyan);background:rgba(42,216,216,.1);color:var(--text);}
+.exam-opt:has(input:checked) .key{background:var(--cyan);border-color:var(--cyan);color:#06222a;}
+/* exam terminal input */
+.exam-term{display:flex;align-items:center;gap:8px;background:#0a0f17;border:1px solid var(--border);border-radius:9px;padding:11px 13px;font-family:var(--mono);font-size:.86rem;}
+.exam-term-prompt{color:var(--cyan);white-space:nowrap;}
+.exam-term-input{flex:1;background:transparent;border:none;outline:none;color:#d6e6e6;font-family:var(--mono);font-size:.86rem;}
+
+/* ---- nav controls ---- */
+.exam-controls{display:flex;gap:10px;flex-wrap:wrap;}
+.exam-ctl{
+  font-family:var(--display);font-weight:600;font-size:.82rem;color:var(--text-dim);
+  background:var(--surface-3);border:1px solid var(--border);border-radius:8px;padding:9px 16px;cursor:pointer;transition:all .15s;
+}
+.exam-ctl:hover{color:var(--text);border-color:var(--cyan);}
+.exam-ctl.flag.on{color:var(--amber);border-color:var(--amber);background:rgba(247,183,64,.1);}
+
+/* ---- result + review ---- */
+.exam-result{margin-top:16px;}
+.exam-score{
+  display:flex;align-items:baseline;gap:16px;flex-wrap:wrap;
+  border-radius:12px;padding:18px 22px;margin-bottom:18px;border:1px solid var(--border);
+}
+.exam-score.pass{background:rgba(82,224,138,.08);border-color:rgba(82,224,138,.4);}
+.exam-score.mid{background:rgba(247,183,64,.08);border-color:rgba(247,183,64,.4);}
+.exam-score.fail{background:rgba(255,90,122,.08);border-color:rgba(255,90,122,.4);}
+.exam-score-pct{font-family:var(--display);font-weight:700;font-size:2.6rem;line-height:1;}
+.exam-score.pass .exam-score-pct{color:var(--green);}
+.exam-score.mid .exam-score-pct{color:var(--amber);}
+.exam-score.fail .exam-score-pct{color:var(--red);}
+.exam-score-sub{font-family:var(--mono);font-size:.82rem;color:var(--text-dim);} .exam-score-sub b{color:var(--text);}
+.exam-review-list{display:grid;gap:10px;}
+.exam-review-row{background:var(--surface);border:1px solid var(--border-soft);border-left:3px solid var(--red);border-radius:0 9px 9px 0;padding:12px 15px;}
+.exam-review-row.ok{border-left-color:var(--green);}
+.err-head{display:flex;align-items:center;gap:9px;margin-bottom:6px;}
+.err-mark{font-weight:700;}
+.exam-review-row.ok .err-mark{color:var(--green);} .exam-review-row.no .err-mark{color:var(--red);}
+.err-concept{font-family:var(--mono);font-size:.66rem;text-transform:uppercase;letter-spacing:.1em;color:var(--text-faint);}
+.err-q{color:var(--text);font-size:.9rem;font-weight:500;margin:0 0 9px;}
+.err-dl{display:grid;grid-template-columns:max-content 1fr;gap:5px 14px;margin:0 0 4px;}
+.err-dl dt{font-family:var(--mono);font-size:.7rem;white-space:nowrap;padding-top:2px;color:var(--text-faint);}
+.err-dl dt.ok{color:var(--green);} .err-dl dt.no{color:var(--red);}
+.err-dl dd{margin:0;color:var(--text-dim);font-size:.84rem;}
+.exam-retake{margin-top:16px;font-family:var(--mono);font-size:.72rem;color:var(--text-dim);background:var(--surface-3);border:1px solid var(--border);border-radius:8px;padding:8px 14px;cursor:pointer;}
+.exam-retake:hover{color:var(--cyan);border-color:var(--cyan);}
+@media(max-width:560px){.err-dl{grid-template-columns:1fr;gap:1px 0;}.err-dl dd{margin-bottom:7px;}}
+
+/* ============================================================
+   KNOWLEDGE MAP — Cytoscape container (renderer: static/js/skilltree.js)
+   ============================================================ */
+.skilltree{
+  height:340px;width:100%;
+  background:linear-gradient(160deg,var(--surface-2),var(--surface));
+  border:1px solid var(--border);border-radius:14px;margin:16px 0;
+}
+.skilltree-fallback{
+  font-family:var(--mono);font-size:.82rem;color:var(--text-dim);
+  line-height:1.9;padding:20px;
+}
+
+/* ============================================================
+   HOTSPOT QUESTIONS (click the diagram)
+   ============================================================ */
+.hotspot{position:relative;display:inline-block;max-width:100%;margin:4px 0 12px;}
+.hotspot-img{display:block;max-width:100%;border:1px solid var(--border);border-radius:10px;}
+.hotspot-region{position:absolute;border:2px solid transparent;border-radius:6px;background:transparent;cursor:pointer;transition:all .12s;padding:0;}
+.hotspot:not(.locked) .hotspot-region:hover{border-color:var(--cyan);background:rgba(42,216,216,.14);}
+.hotspot-region.right{border-color:var(--green);background:rgba(82,224,138,.18);}
+.hotspot-region.wrong{border-color:var(--red);background:rgba(255,90,122,.18);}
+.hotspot-region.dim{border-color:transparent;}
+/* exam variant: each region wraps a hidden radio */
+.exam-hotspot-region{position:absolute;display:block;border:2px solid rgba(120,160,200,.35);border-radius:6px;cursor:pointer;transition:all .12s;}
+.exam-hotspot-region:hover{border-color:var(--cyan);}
+.exam-hotspot-region input{position:absolute;opacity:0;pointer-events:none;}
+.exam-hotspot-region:has(input:checked){border-color:var(--cyan);background:rgba(42,216,216,.2);}

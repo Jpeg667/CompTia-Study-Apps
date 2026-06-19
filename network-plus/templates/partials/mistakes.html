@@ -1,0 +1,28 @@
+{# The mistake log. Rendered into #mistakesBody on demand (HTMX). One row per
+   question you've ever missed, newest first; 'recovered' marks the ones you've
+   since pulled back up to solid. #}
+{% if not items %}
+  <p class="mistakes-empty">No misses logged yet. Answer some checks — anything you
+  get wrong lands here with its explanation so you can come back to it.</p>
+{% else %}
+  <div class="mistakes-list">
+    {% for it in items %}
+      <div class="mistake{% if it.recovered %} recovered{% endif %}">
+        <div class="mistake-head">
+          <span class="mistake-concept">{{ it.concept_label }}</span>
+          {% if it.recovered %}<span class="mistake-badge ok">recovered</span>
+          {% else %}<span class="mistake-badge no">still shaky</span>{% endif %}
+        </div>
+        <p class="mistake-q">{{ it.q.prompt_html | safe }}</p>
+        <dl class="mistake-dl">
+          <dt class="no">you said</dt>
+          <dd>{% if it.typed is not none %}<code>{{ it.typed or '(blank)' }}</code>{% elif it.chosen_html %}{{ it.chosen_html | safe }}{% else %}(no answer recorded){% endif %}</dd>
+          <dt class="ok">answer</dt>
+          <dd>{{ it.correct_html | safe }}</dd>
+          <dt>why</dt>
+          <dd>{{ it.explanation_html | safe }}</dd>
+        </dl>
+      </div>
+    {% endfor %}
+  </div>
+{% endif %}

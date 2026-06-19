@@ -1,0 +1,7 @@
+{# Shown when the drill queue is exhausted (or was empty to begin with). #}
+{% if total == 0 %}
+  <div class="drill-summary">Nothing due right now — everything's waiting out its interval. Come back when the next one lands.</div>
+{% else %}
+  <div class="drill-summary">Drill complete — <b>{{ right }}</b> right, <b>{{ missed }}</b> missed of {{ total }}.
+  {% if missed %}Misses are back in box 1 and already due — run it back now or after a re-read.{% else %}Everything promoted. Come back when the next interval lands.{% endif %}</div>
+{% endif %}

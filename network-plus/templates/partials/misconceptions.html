@@ -1,0 +1,25 @@
+{# The 'broken mental models' panel. Rendered into #misconceptionsBody on demand.
+   One row per misconception you've actually tripped on, most-recent first, with a
+   count and a button to drill exactly the questions that expose it. #}
+{% if not items %}
+  <p class="misc-empty">No misconceptions logged yet. When you pick a tagged wrong
+  answer, the specific broken mental model behind it shows up here — and you can
+  drill just the questions that expose it.</p>
+{% else %}
+  <div class="misc-list">
+    {% for it in items %}
+      <div class="misc-row">
+        <div class="misc-row-head">
+          <span class="misc-name">{{ it.label | safe }}</span>
+          <span class="misc-count" title="times you've fallen for this">×{{ it.count }}</span>
+        </div>
+        <p class="misc-blurb">{{ it.blurb | safe }}</p>
+        <button class="misc-drill"
+                hx-post="{{ url_for('cc.drill_start') }}"
+                hx-vals='{"scope": "misc:{{ it.id }}"}'
+                hx-target="#drillStage"
+                hx-swap="innerHTML">drill these {{ it.question_count }} question{{ '' if it.question_count == 1 else 's' }} →</button>
+      </div>
+    {% endfor %}
+  </div>
+{% endif %}
