@@ -812,11 +812,26 @@ def add_hotspot(qid, sec, concept, prompt, exp, image_path, regions):
 # Section body HTML (each section's teaching content)
 # =====================================================================
 
+VISUAL_AID = (
+    '<figure class="diagram visual-aid">'
+    '<iframe src="/static/aids/domain1.html#aid-{n}" '
+    'style="width:100%;height:{h}px;border:1px solid #2a3346;border-radius:12px;'
+    'background:#f1efe9;display:block;" loading="lazy" '
+    'title="{title}"></iframe>'
+    '<figcaption>Interactive visual aid &middot; '
+    '<a href="/static/aids/domain1.html#aid-{n}" target="_blank" rel="noopener">'
+    'open in new tab &nearr;</a></figcaption>'
+    '</figure>'
+)
+
+
 S1_BODY = """
 <p>The <strong>OSI model</strong> is a conceptual stack that breaks a network conversation into
 seven layers. Each layer has its own job, its own protocol data unit (PDU), and its own
 troubleshooting tools. Even though TCP/IP is what actually runs on the wire, the exam
 expects you to think and diagnose <em>in OSI terms</em>.</p>
+
+""" + VISUAL_AID.format(n=1, h=820, title="OSI Encapsulation -- End to End") + """
 
 <div class="callout why">
   <div class="c-label">Why it matters</div>
@@ -890,6 +905,8 @@ S2_BODY = """
 <p>Each network device exists for one reason, and one reason only: to move frames or packets
 faster, safer, or smarter than the layer below it. The exam wants you to know which device
 goes at which layer, which domains each one breaks, and what its purpose-built cousins do.</p>
+
+""" + VISUAL_AID.format(n=2, h=560, title="Where Each Device Lives -- Devices by OSI Layer") + """
 
 <h3>Layer 1-3 building blocks</h3>
 <ul>
@@ -1021,6 +1038,9 @@ TCP/UDP port table, the IP protocol numbers, and the four traffic-delivery types
 </table>
 
 <h3>Traffic delivery types</h3>
+
+""" + VISUAL_AID.format(n=4, h=620, title="Traffic Delivery Types -- unicast, broadcast, multicast, anycast") + """
+
 <ul>
   <li><strong>Unicast</strong> &mdash; one sender &rarr; one receiver (most traffic).</li>
   <li><strong>Broadcast</strong> &mdash; one sender &rarr; every host in the broadcast domain.
@@ -1216,6 +1236,8 @@ S6_BODY = """
 <p>IPv4 subnetting is the heaviest math on the Network+ exam. The good news: a small set of
 patterns covers almost every question, and once you can do them on autopilot you'll bank
 points consistently.</p>
+
+""" + VISUAL_AID.format(n=3, h=1180, title="IPv4 Addressing & Subnetting -- bit grid") + """
 
 <h3>Address basics</h3>
 <ul>
