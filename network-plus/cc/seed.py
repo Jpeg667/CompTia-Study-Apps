@@ -67,6 +67,28 @@ def seed_if_empty() -> None:
         ("sd-wan-sase",        "SD-WAN, SASE, SSE"),
         ("vxlan",              "VXLAN Overlay"),
         ("zero-trust",         "Zero Trust"),
+        # --- Domain 2: Routing ---
+        ("static-vs-dynamic",  "Static vs Dynamic Routing"),
+        ("admin-distance",     "Administrative Distance"),
+        ("longest-prefix",     "Longest-Prefix Match"),
+        ("rip",                "RIP"),
+        ("ospf",               "OSPF"),
+        ("eigrp",              "EIGRP"),
+        ("bgp",                "BGP"),
+        ("nat-pat",            "NAT / PAT"),
+        ("fhrp",               "FHRP (HSRP/VRRP/GLBP)"),
+        # --- Domain 2: Switching ---
+        ("vlans",              "VLANs & 802.1Q Trunking"),
+        ("native-vlan",        "Native VLAN"),
+        ("stp",                "Spanning Tree (STP/RSTP)"),
+        ("lacp",               "Link Aggregation (LACP)"),
+        ("port-security",      "Port Security & Sticky MAC"),
+        ("arp",                "ARP"),
+        # --- Domain 2: Wireless ---
+        ("wifi-standards",     "802.11 a/b/g/n/ac/ax/be"),
+        ("wifi-channels",      "Wi-Fi Bands & Channels"),
+        ("wpa3-sae",           "WPA2 vs WPA3 / SAE"),
+        ("wifi-antennas",      "Antennas (Omni / Yagi / Parabolic)"),
     ]
     for cid, label in concepts:
         db.session.add(Concept(id=cid, label=label))
@@ -137,6 +159,55 @@ def seed_if_empty() -> None:
          "a WAF replaces a network firewall",
          "A WAF inspects L7 HTTP for web attacks (SQLi, XSS). It does not replace a stateful "
          "network firewall — different layers, different jobs."),
+        # --- Domain 2 ---
+        ("ad-vs-metric",
+         "lower metric beats higher AD",
+         "Routers use <strong>administrative distance</strong> to pick between sources of the "
+         "same prefix, <em>then</em> use the protocol's metric within that source. A metric "
+         "from a higher-AD protocol never wins."),
+        ("longest-prefix-loses",
+         "best route is always the lowest AD",
+         "<strong>Longest-prefix match</strong> wins first. A more specific /28 from RIP "
+         "(AD 120) beats a less specific /24 from OSPF (AD 110)."),
+        ("ebgp-vs-ibgp-ad",
+         "all BGP has the same admin distance",
+         "<strong>eBGP = 20</strong> (very trusted), <strong>iBGP = 200</strong> (least "
+         "trusted of the dynamic protocols). The split keeps internal/external paths from "
+         "fighting."),
+        ("rip-hops-15",
+         "RIP has no hop-count ceiling",
+         "RIP's maximum useful metric is <strong>15 hops</strong>; 16 means unreachable. "
+         "That ceiling is why RIP doesn't scale."),
+        ("stp-states",
+         "STP only has forwarding and blocking",
+         "Classic 802.1D walks <strong>blocking &rarr; listening &rarr; learning &rarr; "
+         "forwarding</strong> (with disabled as the off state). RSTP collapses these but "
+         "still distinguishes discarding/learning/forwarding."),
+        ("native-vlan-tagged",
+         "the native VLAN is tagged",
+         "On an 802.1Q trunk the <strong>native VLAN is untagged</strong>. Mismatched native "
+         "VLANs on the two ends silently merge broadcast domains and trigger CDP warnings."),
+        ("etherchannel-no-lacp",
+         "you can bundle any random links",
+         "Aggregated links must match in speed, duplex, VLAN config, and (for LACP) be in "
+         "compatible modes. Mismatches err-disable the bundle."),
+        ("dhcp-snooping-arp",
+         "DHCP snooping stops ARP poisoning",
+         "DHCP snooping defeats <em>rogue DHCP</em>. <strong>Dynamic ARP Inspection (DAI)</strong> "
+         "(which leans on the snooping binding table) is what stops ARP poisoning."),
+        ("2-4-overlap",
+         "2.4 GHz channels 1-11 are all usable",
+         "Each 2.4 GHz channel is 22 MHz wide but channels step by 5 MHz, so only "
+         "<strong>1, 6, and 11</strong> don't overlap."),
+        ("wifi-rate-real",
+         "the advertised Wi-Fi rate is what you get",
+         "9.6 Gbps (Wi-Fi 6) and 46 Gbps (Wi-Fi 7) are <strong>theoretical PHY maxes</strong> "
+         "across all spatial streams and channel widths. Real throughput is a fraction."),
+        ("wpa3-aes",
+         "WPA3 introduced AES",
+         "WPA2 already uses AES-CCMP. <strong>WPA3's headline change is SAE</strong> "
+         "(Simultaneous Authentication of Equals), which replaces the WPA2 4-way handshake "
+         "and defeats offline dictionary attacks."),
     ]
     for mid, label, blurb in misconceptions:
         db.session.add(Misconception(id=mid, label=label, blurb=blurb))
@@ -199,6 +270,27 @@ def seed_if_empty() -> None:
         tagline="Where the shared-responsibility line sits and how the underlay is virtualized.",
         order_index=8,
         body_html=S8_BODY,
+    ))
+    db.session.add(Section(
+        id="s9", num="09",
+        title="Routing Technologies",
+        tagline="Static vs dynamic, AD ladder, RIP/OSPF/EIGRP/BGP, NAT/PAT, FHRP.",
+        order_index=9,
+        body_html=S9_BODY,
+    ))
+    db.session.add(Section(
+        id="s10", num="10",
+        title="Switching Technologies",
+        tagline="VLANs, 802.1Q trunks, STP/RSTP, LACP, port security, ARP.",
+        order_index=10,
+        body_html=S10_BODY,
+    ))
+    db.session.add(Section(
+        id="s11", num="11",
+        title="Wireless Networking",
+        tagline="802.11 a/b/g/n/ac/ax/be, bands & non-overlapping channels, WPA2 vs WPA3/SAE.",
+        order_index=11,
+        body_html=S11_BODY,
     ))
 
     db.session.flush()
@@ -716,6 +808,246 @@ def seed_if_empty() -> None:
         ],
     )
 
+    # ===== Section 9 — Routing =====
+    add_mc(
+        "s9q1", "s9", "admin-distance", "mc",
+        prompt="A router receives the same prefix from OSPF and from RIP. Which one ends up in the routing table by default, and why?",
+        exp="Both routes are equally specific, so the router picks the one with the lower administrative distance. OSPF (110) beats RIP (120).",
+        options=[
+            ("OSPF, because its administrative distance (110) is lower than RIP's (120)", True,
+             "Correct. AD is the first tiebreaker between routing sources."),
+            ("RIP, because it has fewer hops", False,
+             "Metrics from different protocols aren't compared directly; AD comes first.",
+             "ad-vs-metric"),
+            ("OSPF, because OSPF has a higher metric", False,
+             "Higher metric is worse, not better, and AD is the deciding factor here anyway."),
+            ("Whichever was learned first", False,
+             "The router doesn't pick by timestamp; AD breaks the tie."),
+        ],
+    )
+    add_mc(
+        "s9q2", "s9", "longest-prefix", "scn",
+        prompt="A router has these routes: <code>10.0.0.0/8</code> via OSPF (AD 110) and <code>10.1.2.0/24</code> via RIP (AD 120). Where does a packet to <code>10.1.2.55</code> get forwarded?",
+        exp="Longest-prefix match wins before AD is even consulted. The /24 is more specific, so RIP's route is used.",
+        options=[
+            ("Out the RIP-learned /24 next-hop", True,
+             "Correct. /24 is more specific than /8 &mdash; longest-prefix match wins regardless of AD."),
+            ("Out the OSPF-learned /8 next-hop because OSPF has lower AD", False,
+             "AD is only compared between identical prefixes. /24 is more specific than /8.",
+             "longest-prefix-loses"),
+            ("Dropped because the routes conflict", False,
+             "Multiple routes of different lengths don't conflict &mdash; the longest match wins."),
+            ("Both, via equal-cost load balancing", False,
+             "ECMP requires the <em>same</em> prefix length and AD, not overlapping prefixes."),
+        ],
+    )
+    add_mc(
+        "s9q3", "s9", "bgp", "mc",
+        prompt="Which routing protocol is a <em>path-vector</em> protocol used to exchange reachability between autonomous systems on the Internet?",
+        exp="BGP is the inter-AS path-vector protocol of the Internet. eBGP runs between ASes (AD 20); iBGP within one AS (AD 200).",
+        options=[
+            ("BGP", True,
+             "Correct. BGP carries AS-path attributes and is the Internet's inter-AS protocol."),
+            ("OSPF", False,
+             "OSPF is a link-state IGP &mdash; intra-AS, not inter-AS."),
+            ("EIGRP", False,
+             "EIGRP is an advanced distance-vector IGP, originally Cisco-proprietary."),
+            ("RIP", False,
+             "RIP is distance-vector, hop-count limited; it's not used between ASes."),
+        ],
+    )
+    add_mc(
+        "s9q4", "s9", "nat-pat", "scn",
+        prompt="A home router lets 12 internal hosts share one public IP. Each outbound connection is uniquely identified by source port. Which technology is this?",
+        exp="PAT (NAT overload) rewrites both the source IP and the source port so many private hosts can share one public address.",
+        options=[
+            ("PAT (Port Address Translation / NAT overload)", True,
+             "Correct. Many-to-one address sharing using port distinctiveness."),
+            ("Static NAT", False,
+             "Static NAT is a fixed one-to-one mapping, not many-to-one."),
+            ("Dynamic NAT", False,
+             "Dynamic NAT is many-to-many from a pool; it doesn't reuse a single address with port rewriting."),
+            ("Proxy ARP", False,
+             "Proxy ARP answers ARP requests for hosts on a different segment; not NAT."),
+        ],
+    )
+    add_mc(
+        "s9q5", "s9", "fhrp", "scn",
+        prompt="Two routers share a virtual gateway IP so end hosts keep one default gateway even if a router dies. Which family of protocols does this?",
+        exp="First Hop Redundancy Protocols (FHRP) include HSRP and GLBP (Cisco) and VRRP (open standard). They share a virtual IP/MAC between routers.",
+        options=[
+            ("FHRP (HSRP / VRRP / GLBP)", True,
+             "Correct. All three present a virtual gateway to the LAN."),
+            ("LACP", False,
+             "LACP bundles links into one logical interface; it doesn't share a gateway IP between routers."),
+            ("STP", False,
+             "STP prevents L2 loops on switches; not gateway redundancy."),
+            ("ARP", False,
+             "ARP resolves IP to MAC; it doesn't provide gateway redundancy."),
+        ],
+    )
+
+    # ===== Section 10 — Switching =====
+    add_mc(
+        "s10q1", "s10", "vlans", "mc",
+        prompt="How many bytes does an 802.1Q VLAN tag add to an Ethernet frame, and where is it inserted?",
+        exp="802.1Q inserts a 4-byte tag between the source MAC and the EtherType. It carries 12 bits of VLAN ID (4094 usable IDs), 3 PCP bits, and 1 DEI bit.",
+        options=[
+            ("4 bytes, after the source MAC field", True,
+             "Correct. 4-byte tag, recomputing the FCS afterward."),
+            ("2 bytes, before the destination MAC", False,
+             "The tag is 4 bytes and never goes before the destination MAC."),
+            ("8 bytes, in the Ethernet trailer", False,
+             "Trailers carry the FCS; tags go in the header region."),
+            ("0 bytes &mdash; the VLAN is encoded in the FCS", False,
+             "The FCS is a CRC, not a VLAN encoding."),
+        ],
+    )
+    add_mc(
+        "s10q2", "s10", "native-vlan", "scn",
+        prompt="A trunk between two switches drops VLAN 1 traffic and logs a CDP native-VLAN mismatch. The two ports were configured with different native VLAN ids. What is the safest fix?",
+        exp="The native VLAN must match on both ends of an 802.1Q trunk and is carried untagged. Mismatches merge broadcast domains and trigger warnings.",
+        options=[
+            ("Match the native VLAN on both ends (and pick something other than VLAN 1)", True,
+             "Correct. Match them, and use a dedicated unused VLAN for native to avoid VLAN-hopping."),
+            ("Tag the native VLAN on one side only", False,
+             "Native VLAN is untagged by definition &mdash; tagging only one side won't make them agree.",
+             "native-vlan-tagged"),
+            ("Disable 802.1Q on the trunk", False,
+             "Disabling trunking removes the multi-VLAN capability the trunk exists for."),
+            ("Increase the MTU on both ports", False,
+             "MTU has nothing to do with native VLAN mismatches."),
+        ],
+    )
+    add_mc(
+        "s10q3", "s10", "stp", "mc",
+        prompt="In classic 802.1D Spanning Tree, list the port states an interface transitions through before forwarding.",
+        exp="Classic 802.1D walks blocking &rarr; listening &rarr; learning &rarr; forwarding. RSTP (802.1w) collapses these for faster convergence (typically discarding &rarr; learning &rarr; forwarding).",
+        options=[
+            ("Blocking &rarr; Listening &rarr; Learning &rarr; Forwarding", True,
+             "Correct. That's the canonical 802.1D progression (Disabled is the off state)."),
+            ("Listening &rarr; Forwarding", False,
+             "Skips Learning &mdash; not how STP avoids loops while populating MAC tables.",
+             "stp-states"),
+            ("Forwarding &rarr; Blocking &rarr; Listening", False,
+             "Wrong direction; ports come up into Blocking first."),
+            ("Discarding &rarr; Forwarding (RSTP only)", False,
+             "RSTP still has a Learning state; it just transitions faster than 802.1D.",
+             "stp-states"),
+        ],
+    )
+    add_mc(
+        "s10q4", "s10", "lacp", "scn",
+        prompt="You want to bundle four 1 Gbps links between two switches so the bundle survives a single link failure and gets ~4 Gbps of aggregate throughput. Which open standard do you configure?",
+        exp="LACP (802.3ad) is the vendor-neutral link-aggregation protocol. PAgP is Cisco-only. Static \"channel-group on\" mode skips negotiation and is fragile.",
+        options=[
+            ("LACP (802.3ad)", True,
+             "Correct. LACP is the open IEEE standard for dynamic link aggregation."),
+            ("PAgP", False,
+             "PAgP is Cisco-proprietary; LACP is the open standard."),
+            ("STP", False,
+             "STP would block redundant links, not aggregate them."),
+            ("HSRP", False,
+             "HSRP is gateway redundancy, not switch-to-switch aggregation."),
+        ],
+    )
+    add_mc(
+        "s10q5", "s10", "port-security", "mc",
+        prompt="Which port-security violation mode is the default on Cisco switches, and what does it do?",
+        exp="The default is <code>shutdown</code> &mdash; on violation, the port is err-disabled and stops forwarding entirely. <code>protect</code> silently drops; <code>restrict</code> drops and logs.",
+        options=[
+            ("shutdown &mdash; err-disables the port", True,
+             "Correct. The port goes into err-disabled state until manually reset (or auto-recovered)."),
+            ("protect &mdash; allows traffic but logs", False,
+             "Reversed &mdash; protect silently drops and does <em>not</em> log."),
+            ("restrict &mdash; allows traffic but logs", False,
+             "Restrict drops violating frames and logs; it doesn't allow them."),
+            ("no-op &mdash; just increments a counter", False,
+             "There is no \"no-op\" mode; the three modes are protect/restrict/shutdown."),
+        ],
+    )
+
+    # ===== Section 11 — Wireless =====
+    add_mc(
+        "s11q1", "s11", "wifi-channels", "mc",
+        prompt="On the 2.4 GHz band, which channels are commonly considered the non-overlapping set in North America?",
+        exp="2.4 GHz channels are 22 MHz wide but spaced 5 MHz apart, so only 1, 6, and 11 don't overlap.",
+        options=[
+            ("1, 6, 11", True,
+             "Correct. Standard non-overlapping plan for 2.4 GHz."),
+            ("1, 4, 7, 10", False,
+             "Channels spaced by 3 overlap heavily.",
+             "2-4-overlap"),
+            ("1, 5, 9, 13", False,
+             "Channel 13 isn't usable in North America; even 1/5/9 overlap.",
+             "2-4-overlap"),
+            ("All channels 1-11", False,
+             "All 11 channels overlap &mdash; that's why we have to pick the 1/6/11 set.",
+             "2-4-overlap"),
+        ],
+    )
+    add_mc(
+        "s11q2", "s11", "wifi-standards", "mc",
+        prompt="Which 802.11 amendment adds support for the <strong>6 GHz</strong> band and is marketed as Wi-Fi 6E?",
+        exp="802.11ax = Wi-Fi 6. With 6 GHz operation it's branded Wi-Fi 6E. 802.11be = Wi-Fi 7 also uses 6 GHz, but the question specifies 6E.",
+        options=[
+            ("802.11ax (Wi-Fi 6 / 6E)", True,
+             "Correct. ax operates in 2.4 / 5 / 6 GHz; the 6 GHz operation is the &ldquo;E&rdquo;."),
+            ("802.11ac (Wi-Fi 5)", False,
+             "ac is 5 GHz only, no 6 GHz."),
+            ("802.11n (Wi-Fi 4)", False,
+             "n operates in 2.4 and 5 GHz, not 6 GHz."),
+            ("802.11g", False,
+             "g is 2.4 GHz only."),
+        ],
+    )
+    add_mc(
+        "s11q3", "s11", "wpa3-sae", "mc",
+        prompt="Which headline security improvement does WPA3 introduce over WPA2-Personal?",
+        exp="WPA3-Personal replaces the WPA2 4-way PSK handshake with SAE (Simultaneous Authentication of Equals / Dragonfly), defeating offline dictionary attacks.",
+        options=[
+            ("SAE replaces the PSK 4-way handshake", True,
+             "Correct. SAE is the defining WPA3-Personal change."),
+            ("It introduces AES encryption", False,
+             "WPA2 already uses AES-CCMP; AES isn't new in WPA3.",
+             "wpa3-aes"),
+            ("It eliminates the need for a passphrase", False,
+             "WPA3-Personal still uses a passphrase; SAE makes it resistant to offline cracking."),
+            ("It uses RC4 instead of AES", False,
+             "RC4 is what broken WEP used; WPA3 is more secure, not less."),
+        ],
+    )
+    add_mc(
+        "s11q4", "s11", "wifi-standards", "mc",
+        prompt="Wi-Fi 7 (802.11be) introduces <strong>MLO</strong>. What does MLO do?",
+        exp="Multi-Link Operation lets a single client/AP use multiple bands (e.g., 5 GHz + 6 GHz) simultaneously for one association &mdash; lower latency, more bandwidth.",
+        options=[
+            ("Multi-Link Operation &mdash; aggregate multiple bands for one session", True,
+             "Correct. MLO is Wi-Fi 7's headline feature alongside 320 MHz channels and 4096-QAM."),
+            ("Mandatory 256-QAM", False,
+             "Wi-Fi 7 uses 4096-QAM (4K-QAM); 256-QAM was Wi-Fi 5."),
+            ("Drops support for 2.4 GHz", False,
+             "Wi-Fi 7 still supports 2.4 GHz."),
+            ("Removes encryption to save battery", False,
+             "Wi-Fi 7 doesn't drop encryption; WPA3 is required."),
+        ],
+    )
+    add_mc(
+        "s11q5", "s11", "wifi-antennas", "scn",
+        prompt="You need a focused long-distance wireless link between two buildings about 800 m apart. Which antenna type fits best at each end?",
+        exp="Directional antennas (Yagi or parabolic dish) concentrate the RF energy in one direction, achieving longer distance and better SNR than omnidirectional antennas.",
+        options=[
+            ("Parabolic (or high-gain Yagi) directional antennas", True,
+             "Correct. Directional antennas are the right pick for point-to-point links."),
+            ("Omnidirectional dipoles on both ends", False,
+             "Omnis radiate in 360 degrees; energy is wasted everywhere except the path you want."),
+            ("Patch antennas pointed straight up", False,
+             "Patches are mildly directional but pointing up won't bridge two buildings."),
+            ("No antennas &mdash; just stronger transmitters", False,
+             "Without antenna gain you waste RF in all directions and may exceed regulatory EIRP."),
+        ],
+    )
+
     # ---------------------------------------------------------------------
     # 5. PREREQUISITE EDGES (concept builds on prereq)
     # ---------------------------------------------------------------------
@@ -750,6 +1082,28 @@ def seed_if_empty() -> None:
         ("sd-wan-sase",         "sdn"),
         ("sd-wan-sase",         "zero-trust"),
         ("vxlan",               "spine-leaf"),
+        # --- Domain 2 ---
+        ("static-vs-dynamic",   "ipv4-addressing"),
+        ("admin-distance",      "static-vs-dynamic"),
+        ("longest-prefix",      "subnetting"),
+        ("longest-prefix",      "admin-distance"),
+        ("rip",                 "static-vs-dynamic"),
+        ("ospf",                "static-vs-dynamic"),
+        ("eigrp",               "static-vs-dynamic"),
+        ("bgp",                 "static-vs-dynamic"),
+        ("nat-pat",             "ipv4-addressing"),
+        ("nat-pat",             "private-ranges"),
+        ("fhrp",                "static-vs-dynamic"),
+        ("vlans",               "broadcast-domains"),
+        ("native-vlan",         "vlans"),
+        ("stp",                 "vlans"),
+        ("lacp",                "vlans"),
+        ("port-security",       "vlans"),
+        ("arp",                 "osi-layers"),
+        ("wifi-standards",      "network-devices"),
+        ("wifi-channels",       "wifi-standards"),
+        ("wpa3-sae",            "wifi-standards"),
+        ("wifi-antennas",       "wifi-standards"),
     ]
     for cid, prereq in edges:
         db.session.add(ConceptEdge(concept_id=cid, prereq_id=prereq))
@@ -1511,5 +1865,237 @@ drift-detectable.</p>
   <p>When you hear &ldquo;shared responsibility&rdquo;: the cloud provider is responsible for
   the security <em>of</em> the cloud; the customer is responsible for security <em>in</em> the
   cloud (data, IAM, network rules).</p>
+</div>
+"""
+
+S9_BODY = """
+<p>Routing decides how a packet leaves a router. Two big questions answer almost every
+routing item on the exam: <em>which source of a route gets installed</em>, and <em>how do
+the dynamic protocols differ</em>.</p>
+
+<div class="callout why">
+  <div class="c-label">Why it matters</div>
+  <p>The router doesn't pick the "best" route by feel &mdash; it follows a deterministic
+  ladder. Longest-prefix match first, then administrative distance, then the protocol's own
+  metric. Internalize that order and most routing questions answer themselves.</p>
+</div>
+
+<h3>Static vs dynamic</h3>
+<ul>
+  <li><strong>Static routes</strong> &mdash; manually configured next-hop entries. Simple,
+  predictable, no CPU cost, but don't react to topology changes.</li>
+  <li><strong>Default route</strong> &mdash; the static <code>0.0.0.0/0</code> "gateway of
+  last resort." Common on stubs/spokes.</li>
+  <li><strong>Floating static</strong> &mdash; a static route with a deliberately high AD so
+  it only installs if the dynamic route disappears. Backup path.</li>
+  <li><strong>Dynamic routes</strong> &mdash; learned via RIP, OSPF, EIGRP, BGP. Adapt to
+  failures automatically but consume CPU and bandwidth for adjacencies/updates.</li>
+</ul>
+
+<h3>Administrative distance (AD) &mdash; the source ranking</h3>
+<table class="tbl">
+  <thead><tr><th>Source</th><th>AD</th></tr></thead>
+  <tbody>
+    <tr><td>Directly connected</td><td>0</td></tr>
+    <tr><td>Static route</td><td>1</td></tr>
+    <tr><td>eBGP</td><td>20</td></tr>
+    <tr><td>EIGRP (internal)</td><td>90</td></tr>
+    <tr><td>OSPF</td><td>110</td></tr>
+    <tr><td>IS-IS</td><td>115</td></tr>
+    <tr><td>RIP</td><td>120</td></tr>
+    <tr><td>EIGRP (external)</td><td>170</td></tr>
+    <tr><td>iBGP</td><td>200</td></tr>
+    <tr><td>Unreachable</td><td>255</td></tr>
+  </tbody>
+</table>
+
+<div class="callout caution">
+  <div class="c-label">Gotcha</div>
+  <p><strong>Longest-prefix match beats AD.</strong> If RIP learns 10.1.2.0/24 and OSPF learns
+  10.0.0.0/8, a packet to 10.1.2.55 takes the RIP route &mdash; AD never enters the picture
+  because the prefixes differ.</p>
+</div>
+
+<h3>RIP / OSPF / EIGRP / BGP at a glance</h3>
+<table class="tbl">
+  <thead><tr><th>Protocol</th><th>Type</th><th>Metric</th><th>Scope</th><th>Note</th></tr></thead>
+  <tbody>
+    <tr><td>RIP / RIPv2</td><td>Distance vector</td><td>Hop count (max 15)</td><td>IGP, small nets</td><td>Slow, 30 s updates, broadcast/multicast</td></tr>
+    <tr><td>OSPF</td><td>Link-state</td><td>Cost (10&sup8;/BW)</td><td>IGP, area hierarchy</td><td>Open, areas + ABRs</td></tr>
+    <tr><td>EIGRP</td><td>Advanced distance vector</td><td>Composite (BW/delay)</td><td>IGP</td><td>Cisco origin, now open; DUAL algorithm</td></tr>
+    <tr><td>BGP</td><td>Path vector</td><td>AS-path + attributes</td><td>EGP (Internet)</td><td>eBGP between ASes, iBGP within</td></tr>
+  </tbody>
+</table>
+
+<h3>NAT and PAT</h3>
+<ul>
+  <li><strong>Static NAT</strong> &mdash; permanent one-to-one mapping (e.g., a public IP to a
+  web server's private IP).</li>
+  <li><strong>Dynamic NAT</strong> &mdash; many-to-many from a pool of public addresses.</li>
+  <li><strong>PAT / NAT overload</strong> &mdash; many private hosts share a single public IP,
+  distinguished by source port. The dominant flavor at the home/SMB edge.</li>
+</ul>
+
+<h3>First-Hop Redundancy (FHRP)</h3>
+<ul>
+  <li><strong>HSRP</strong> &mdash; Cisco. Active/standby; virtual IP + virtual MAC on a group.</li>
+  <li><strong>VRRP</strong> &mdash; open IEEE/IETF standard equivalent of HSRP.</li>
+  <li><strong>GLBP</strong> &mdash; Cisco. Active/active load balancing across multiple gateways.</li>
+</ul>
+
+<div class="callout do">
+  <div class="c-label">Do this</div>
+  <p>When you see "two routers, one virtual IP, end hosts don't notice failover," answer FHRP
+  (HSRP/VRRP/GLBP). When you see "two switches, four links bundled," answer LACP. When you
+  see "loop-free L2," answer STP/RSTP. Those three patterns clear a lot of D2 questions fast.</p>
+</div>
+"""
+
+S10_BODY = """
+<p>Switching is everything that happens at L2 before a router has to get involved. The exam
+hammers four areas: VLANs and trunks, Spanning Tree, link aggregation, and port security.</p>
+
+<h3>VLANs and 802.1Q trunks</h3>
+<ul>
+  <li>A <strong>VLAN</strong> is a logical broadcast domain on a switch. Two ports in
+  different VLANs can't reach each other at L2 even if they're on the same switch.</li>
+  <li><strong>Access ports</strong> belong to one VLAN; frames are untagged.</li>
+  <li><strong>Trunk ports</strong> carry many VLANs by inserting a <strong>4-byte 802.1Q
+  tag</strong> (12-bit VLAN ID = up to 4094 usable IDs) between the source MAC and the
+  EtherType.</li>
+  <li>The <strong>native VLAN</strong> on a trunk is <em>untagged</em>. It must match on both
+  ends, and best practice is to set it to an unused VLAN so VLAN-hopping attacks can't piggy-
+  back on VLAN 1.</li>
+  <li><strong>Voice VLAN</strong> &mdash; lets an IP phone tag its own traffic while the PC
+  behind it uses the access VLAN.</li>
+  <li><strong>Inter-VLAN routing</strong> &mdash; needs a router or L3 switch; "router on a
+  stick" puts subinterfaces per VLAN on a single trunked link.</li>
+</ul>
+
+<h3>Spanning Tree (STP / RSTP / MSTP)</h3>
+<table class="tbl">
+  <thead><tr><th>Standard</th><th>Name</th><th>Note</th></tr></thead>
+  <tbody>
+    <tr><td>802.1D</td><td>STP</td><td>Classic; ~30-50 s convergence</td></tr>
+    <tr><td>802.1w</td><td>RSTP (Rapid)</td><td>Sub-second convergence; today's default</td></tr>
+    <tr><td>802.1s</td><td>MSTP</td><td>Multiple instances, one per group of VLANs</td></tr>
+  </tbody>
+</table>
+<ul>
+  <li><strong>Root bridge</strong> = switch with the lowest Bridge ID (priority + MAC). Lower
+  priority wins; ties break on MAC.</li>
+  <li><strong>Port states (802.1D)</strong>: Blocking &rarr; Listening &rarr; Learning &rarr; Forwarding (plus Disabled).</li>
+  <li><strong>Port roles (RSTP)</strong>: Root, Designated, Alternate, Backup.</li>
+  <li><strong>PortFast</strong> skips the Listening/Learning wait on access ports; pair with
+  <strong>BPDU Guard</strong> so a misconfigured switch on an access port doesn't take over.</li>
+</ul>
+
+<h3>Link aggregation (LACP)</h3>
+<ul>
+  <li><strong>LACP</strong> = IEEE 802.3ad, the open standard for bundling multiple links into
+  one logical interface (EtherChannel / port-channel). Modes: <code>active</code> /
+  <code>passive</code> / static-on.</li>
+  <li><strong>PAgP</strong> is the Cisco-proprietary predecessor. Modes: <code>auto</code> / <code>desirable</code>.</li>
+  <li>All members must match in speed, duplex, MTU, and VLAN config or the bundle err-disables.</li>
+</ul>
+
+<h3>Port security and ARP-layer hardening</h3>
+<ul>
+  <li><strong>Port security</strong> &mdash; limit MAC addresses per port. Modes: <code>protect</code>
+  (silent drop), <code>restrict</code> (drop + log), <code>shutdown</code> (default; port goes
+  err-disabled).</li>
+  <li><strong>Sticky MAC</strong> &mdash; dynamically learned MACs are saved to running config
+  as if statically configured.</li>
+  <li><strong>DHCP snooping</strong> &mdash; blocks rogue DHCP servers and builds a binding
+  table of <em>legitimate</em> MAC/IP/port mappings.</li>
+  <li><strong>Dynamic ARP Inspection (DAI)</strong> &mdash; uses the snooping binding table to
+  drop ARP replies that don't match. Defeats ARP poisoning / on-path attacks.</li>
+</ul>
+
+<h3>Power over Ethernet (recap)</h3>
+<p>PoE is delivered by the access switch (Power Sourcing Equipment / PSE) to powered devices
+(PDs) such as APs and phones. Standards: <strong>802.3af</strong> (15.4 W), <strong>802.3at /
+PoE+</strong> (30 W), <strong>802.3bt Type 3/4</strong> (60/90+ W). See Section 04 for the
+full table.</p>
+
+<div class="callout caution">
+  <div class="c-label">Gotcha</div>
+  <p>DHCP snooping defeats <em>rogue DHCP</em>. <strong>DAI</strong> defeats <em>ARP
+  poisoning</em>. They work together &mdash; the binding table that snooping builds is what
+  DAI checks against &mdash; but they solve different attacks.</p>
+</div>
+"""
+
+S11_BODY = """
+<p>Wireless on the Network+ is about three lists: the 802.11 amendment ladder, the bands
+and non-overlapping channels, and WPA security generations.</p>
+
+<h3>802.11 amendments at a glance</h3>
+<table class="tbl">
+  <thead><tr><th>Amendment</th><th>Marketing</th><th>Band(s)</th><th>Max PHY rate</th><th>Key feature</th></tr></thead>
+  <tbody>
+    <tr><td>802.11a</td><td>&mdash;</td><td>5 GHz</td><td>54 Mbps</td><td>OFDM</td></tr>
+    <tr><td>802.11b</td><td>&mdash;</td><td>2.4 GHz</td><td>11 Mbps</td><td>DSSS</td></tr>
+    <tr><td>802.11g</td><td>&mdash;</td><td>2.4 GHz</td><td>54 Mbps</td><td>OFDM in 2.4</td></tr>
+    <tr><td>802.11n</td><td>Wi-Fi 4</td><td>2.4 / 5 GHz</td><td>~600 Mbps</td><td>MIMO, channel bonding</td></tr>
+    <tr><td>802.11ac</td><td>Wi-Fi 5</td><td>5 GHz</td><td>~6.9 Gbps</td><td>256-QAM, MU-MIMO (DL)</td></tr>
+    <tr><td>802.11ax</td><td>Wi-Fi 6 / 6E</td><td>2.4 / 5 / <strong>6</strong> GHz</td><td>~9.6 Gbps</td><td>OFDMA, 1024-QAM, TWT</td></tr>
+    <tr><td>802.11be</td><td>Wi-Fi 7</td><td>2.4 / 5 / 6 GHz</td><td>~46 Gbps</td><td>320 MHz channels, 4096-QAM, MLO</td></tr>
+  </tbody>
+</table>
+
+<div class="callout caution">
+  <div class="c-label">Reality check</div>
+  <p>Those PHY rates are theoretical maxes summed across all spatial streams and channel
+  widths. Real-world throughput is a fraction. The exam still expects the headline numbers.</p>
+</div>
+
+<h3>Bands and channels</h3>
+<ul>
+  <li><strong>2.4 GHz</strong> &mdash; longer range, more interference (microwaves, Bluetooth,
+  baby monitors). Non-overlapping channels: <strong>1, 6, 11</strong>.</li>
+  <li><strong>5 GHz</strong> &mdash; shorter range, more channels (~25 in NA), faster speeds.
+  Many channels are DFS (must avoid radar).</li>
+  <li><strong>6 GHz</strong> &mdash; Wi-Fi 6E/7. Cleanest spectrum, widest channels (up to 320
+  MHz with Wi-Fi 7).</li>
+</ul>
+
+<h3>Wireless security</h3>
+<table class="tbl">
+  <thead><tr><th>Standard</th><th>Cipher / Auth</th><th>Status</th></tr></thead>
+  <tbody>
+    <tr><td>WEP</td><td>RC4</td><td>Broken &mdash; do not use</td></tr>
+    <tr><td>WPA</td><td>TKIP/RC4</td><td>Deprecated</td></tr>
+    <tr><td>WPA2-Personal</td><td>AES-CCMP + PSK 4-way handshake</td><td>Widely deployed</td></tr>
+    <tr><td>WPA2-Enterprise</td><td>AES-CCMP + 802.1X (RADIUS)</td><td>Enterprise standard</td></tr>
+    <tr><td>WPA3-Personal</td><td>AES-CCMP + <strong>SAE</strong></td><td>Resistant to offline cracking</td></tr>
+    <tr><td>WPA3-Enterprise</td><td>AES-GCMP + 802.1X (with optional 192-bit mode)</td><td>High-security mode</td></tr>
+  </tbody>
+</table>
+
+<div class="callout why">
+  <div class="c-label">Why it matters</div>
+  <p>WPA3's headline change isn't &ldquo;new AES&rdquo; &mdash; AES was already in WPA2. The
+  change is <strong>SAE</strong> (Simultaneous Authentication of Equals / Dragonfly), which
+  replaces the WPA2 4-way handshake. SAE makes captured handshakes useless for offline
+  dictionary attacks.</p>
+</div>
+
+<h3>Antennas and deployment</h3>
+<ul>
+  <li><strong>Omnidirectional</strong> &mdash; radiates 360 degrees. Default for indoor APs.</li>
+  <li><strong>Yagi / patch / parabolic</strong> &mdash; directional. Pick for point-to-point
+  building bridges or to shape an indoor coverage edge.</li>
+  <li><strong>BSS / ESS</strong> &mdash; a BSS is one AP's cell; an ESS is multiple APs sharing
+  one SSID so clients can roam.</li>
+  <li><strong>Site survey</strong> &mdash; passive and active surveys measure RSSI, SNR, and
+  channel utilization to plan AP placement.</li>
+</ul>
+
+<div class="callout warn">
+  <div class="c-label">Don't</div>
+  <p>Don't deploy WEP, plain WPA (TKIP), or run an open SSID for anything other than a guest
+  captive portal. Adjacent-channel interference is worse than co-channel because CSMA/CA can't
+  coordinate &mdash; stick to 1/6/11 on 2.4 GHz.</p>
 </div>
 """
