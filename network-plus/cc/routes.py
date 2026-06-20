@@ -552,7 +552,9 @@ def exam_submit():
 @bp.route("/api/skilltree")
 def api_skilltree():
     """Nodes (concepts with live mastery) + prerequisite edges for the knowledge
-    map. `locked` = at least one prerequisite isn't solid yet (state < 3)."""
+    map. `locked` = at least one prerequisite isn't solid yet (state < 3).
+    Each node also carries `section_id` so a click on the map can scroll the
+    reader to the section that teaches that concept."""
     states = {c["id"]: c for c in _concept_states()}
     edges = [
         {"from": e.prereq_id, "to": e.concept_id}
@@ -561,8 +563,56 @@ def api_skilltree():
     prereqs = defaultdict(list)
     for e in edges:
         prereqs[e["to"]].append(e["from"])
+
+    # Map each concept to the earliest section that exercises it (the section
+    # that teaches it). A concept may appear in multiple sections; lowest order
+    # wins. Umbrella concepts with no direct questions inherit the section of
+    # any concept that builds on them (BFS over prereq edges).
+    section_for: dict[str, tuple[str, int]] = {}
+    rows = (
+        db.session.query(Question.concept_id, Question.section_id, Section.order_index)
+        .join(Section, Section.id == Question.section_id)
+        .all()
+    )
+    for cid, sid, order in rows:
+        cur = section_for.get(cid)
+        if cur is None or order < cur[1]:
+            section_for[cid] = (sid, order)
+
+    dependents: dict[str, list[str]] = defaultdict(list)
+    for e in edges:
+        dependents[e["from"]].append(e["to"])
+
+    from collections import deque
+
+    def resolve(cid: str) -> tuple[str, int] | None:
+        """BFS over the prereq graph (both directions). The first neighbor that
+        has a section wins, so closest-topic neighbors are preferred over
+        distant ones reached through a long chain."""
+        seen: set[str] = {cid}
+        q: deque[str] = deque([cid])
+        while q:
+            cur = q.popleft()
+            if cur != cid and cur in section_for:
+                return section_for[cur]
+            for nb in dependents.get(cur, []) + prereqs.get(cur, []):
+                if nb not in seen:
+                    seen.add(nb)
+                    q.append(nb)
+        return None
+
+    for cid in list(states.keys()):
+        if cid not in section_for:
+            r = resolve(cid)
+            if r is not None:
+                section_for[cid] = r
+
     nodes = [
-        {**c, "locked": any(states.get(p, {}).get("state", 0) < 3 for p in prereqs[cid])}
+        {
+            **c,
+            "locked": any(states.get(p, {}).get("state", 0) < 3 for p in prereqs[cid]),
+            "section_id": section_for.get(cid, (None,))[0],
+        }
         for cid, c in states.items()
     ]
     return jsonify({"nodes": nodes, "edges": edges})

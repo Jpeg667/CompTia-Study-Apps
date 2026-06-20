@@ -77,13 +77,26 @@
       "</div>";
   }
 
-  // Kick off a drill scoped to one concept (reuses the existing drill endpoint).
-  function drillConcept(conceptId) {
+  // Scroll the reader to the section that teaches a concept. Falls back to a
+  // concept-scoped drill if the API didn't supply a section_id (older payload).
+  function gotoConcept(node) {
+    const sid = node && node.data ? node.data("sectionId") : null;
+    if (sid) {
+      const target = document.getElementById(sid);
+      if (target) {
+        target.scrollIntoView({ behavior: "smooth", block: "start" });
+        // Brief highlight so it's obvious we landed.
+        target.classList.add("skilltree-jumped");
+        setTimeout(() => target.classList.remove("skilltree-jumped"), 1500);
+        return;
+      }
+    }
+    // Fallback: scoped drill.
     if (window.htmx) {
       window.htmx.ajax("POST", "/drill/start", {
         target: "#drillStage",
         swap: "innerHTML",
-        values: { scope: "concept:" + conceptId },
+        values: { scope: "concept:" + node.id() },
       });
     }
     const drill = document.getElementById("drill");
@@ -119,6 +132,7 @@
           label: labelFor(n),
           state: n.state || 0,
           locked: !!n.locked,
+          sectionId: n.section_id || null,
         },
       });
     });
@@ -137,9 +151,12 @@
     const cy = window.cytoscape({
       container: mount,
       elements: elements,
-      // Disable user zoom/pan jitter; the map is a read-and-click affordance.
-      userZoomingEnabled: false,
-      userPanningEnabled: false,
+      // Let the user zoom (wheel + pinch) and pan to explore a dense graph.
+      userZoomingEnabled: true,
+      userPanningEnabled: true,
+      wheelSensitivity: 0.25,
+      minZoom: 0.3,
+      maxZoom: 3.5,
       boxSelectionEnabled: false,
       autoungrabify: true,
       style: [
@@ -193,18 +210,39 @@
       },
     });
 
-    // Keep nodes from ballooning when the graph is tiny (fit() would over-zoom).
-    cy.maxZoom(1.3);
     cy.fit(undefined, 22);
-    if (cy.zoom() > 1.3) cy.zoom(1.3), cy.center();
+    if (cy.zoom() > 1.3) { cy.zoom(1.3); cy.center(); }
 
-    // Click a concept → drill it.
+    // Click a concept → scroll to the section that teaches it.
     cy.on("tap", "node", function (evt) {
-      drillConcept(evt.target.id());
+      gotoConcept(evt.target);
     });
     // Pointer cursor over nodes.
     cy.on("mouseover", "node", () => (mount.style.cursor = "pointer"));
     cy.on("mouseout", "node", () => (mount.style.cursor = "default"));
+
+    // Overlay: zoom controls + a one-line hint.
+    const controls = document.createElement("div");
+    controls.className = "skilltree-controls";
+    controls.innerHTML =
+      '<button type="button" data-act="in"  title="Zoom in">＋</button>' +
+      '<button type="button" data-act="out" title="Zoom out">－</button>' +
+      '<button type="button" data-act="fit" title="Fit to view">⤢</button>';
+    mount.appendChild(controls);
+    controls.addEventListener("click", function (e) {
+      const b = e.target.closest("button");
+      if (!b) return;
+      const act = b.dataset.act;
+      const center = { x: mount.clientWidth / 2, y: mount.clientHeight / 2 };
+      if (act === "in")  cy.zoom({ level: cy.zoom() * 1.25, renderedPosition: center });
+      if (act === "out") cy.zoom({ level: cy.zoom() / 1.25, renderedPosition: center });
+      if (act === "fit") cy.fit(undefined, 22);
+    });
+
+    const hint = document.createElement("div");
+    hint.className = "skilltree-hint";
+    hint.textContent = "scroll to zoom · drag to pan · click a node to jump to that section";
+    mount.appendChild(hint);
 
     mount._cy = cy;
   }

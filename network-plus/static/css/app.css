@@ -286,10 +286,32 @@
    KNOWLEDGE MAP — Cytoscape container (renderer: static/js/skilltree.js)
    ============================================================ */
 .skilltree{
-  height:340px;width:100%;
+  position:relative;
+  height:680px;width:100%;
   background:linear-gradient(160deg,var(--surface-2),var(--surface));
   border:1px solid var(--border);border-radius:14px;margin:16px 0;
+  overflow:hidden;
 }
+.skilltree-hint{
+  position:absolute;top:10px;right:14px;z-index:2;
+  font-family:var(--mono);font-size:.7rem;letter-spacing:.04em;
+  color:var(--text-faint,#647689);
+  background:rgba(15,22,32,.7);
+  border:1px solid var(--border);border-radius:999px;
+  padding:4px 10px;pointer-events:none;
+}
+.skilltree-controls{
+  position:absolute;top:10px;left:14px;z-index:2;display:flex;gap:6px;
+}
+.skilltree-controls button{
+  font-family:var(--mono);font-size:.78rem;line-height:1;
+  width:30px;height:30px;border-radius:8px;cursor:pointer;
+  color:var(--text);background:rgba(15,22,32,.7);
+  border:1px solid var(--border);
+}
+.skilltree-controls button:hover{border-color:var(--cyan,#2ad8d8);color:var(--cyan,#2ad8d8);}
+@keyframes skilltreeFlash{0%{box-shadow:0 0 0 0 rgba(42,216,216,.55);}100%{box-shadow:0 0 0 14px rgba(42,216,216,0);}}
+.skilltree-jumped{animation:skilltreeFlash 1.4s ease-out;}
 .skilltree-fallback{
   font-family:var(--mono);font-size:.82rem;color:var(--text-dim);
   line-height:1.9;padding:20px;
