@@ -1,0 +1,220 @@
+{% extends "base.html" %}
+{% block title %}Network+ N10-009 &mdash; Domains 1-2{% endblock %}
+
+{# ---------------- TABLE OF CONTENTS ---------------- #}
+{% block toc %}
+  <a href="#tldr"><span class="num">00</span>What You'll Learn</a>
+  <a href="#drill"><span class="num">⟳</span>Knowledge Drill</a>
+  <a href="#exam"><span class="num">▶</span>Exam Simulator</a>
+  <a href="#map"><span class="num">◇</span>Knowledge Map</a>
+  {% for s in sections %}
+    {% set st = section_states.get(s.id, 0) %}
+    <a href="#{{ s.id }}"><span class="num">{{ s.num }}</span>{{ s.title }}<span class="tdot{% if st %} st{{ st }}{% endif %}"></span></a>
+  {% endfor %}
+{% endblock %}
+
+{% block content %}
+{# ---------------- HERO ---------------- #}
+<header class="hero">
+  <div class="kicker">Field Manual &middot; CompTIA Network+ N10-009 &middot; Domains 1-2 (43%)</div>
+  <h1>Passing <span class="accent">Network+</span> the Right Way</h1>
+  <p class="lede">Domains 1 &amp; 2 &mdash; Networking Concepts and Network Implementation: OSI, devices, ports, cabling, topologies, IPv4/IPv6, cloud, routing, switching, and wireless. Built for the N10-009 exam launched June 20, 2024.</p>
+  <div class="meta-row">
+    <span class="chip">Level: <b>Beginner&ndash;Intermediate</b></span>
+    <span class="chip">Prereqs: <b>basic IT literacy</b></span>
+    <span class="chip">Time: <b>~3 h per pass</b></span>
+  </div>
+</header>
+
+{# ---------------- LEGEND ---------------- #}
+<div class="legend">
+  <div class="lg"><span class="swatch" style="background:var(--cyan)"></span><div><b>Why it matters</b><span>The reason / concept</span></div></div>
+  <div class="lg"><span class="swatch" style="background:var(--green)"></span><div><b>Do this</b><span>Best practice</span></div></div>
+  <div class="lg"><span class="swatch" style="background:var(--amber)"></span><div><b>Gotcha</b><span>Common mistake</span></div></div>
+  <div class="lg"><span class="swatch" style="background:var(--red)"></span><div><b>Don't</b><span>Will break / harm</span></div></div>
+  <div class="lg"><span class="swatch" style="background:var(--violet)"></span><div><b>Deeper dive</b><span>Optional aside</span></div></div>
+</div>
+
+{# ---------------- WHAT YOU'LL LEARN ---------------- #}
+<h2 id="tldr"><span class="sec-no">00</span>What You'll Learn</h2>
+<p class="sec-tag">The short version, before the details.</p>
+<ul>
+  <li>Name any OSI layer's PDU and pick the right troubleshooting tool for it.</li>
+  <li>Recall the N10-009 port table cold &mdash; the foundation of port-scenario questions.</li>
+  <li>Subnet a /24 to anything from /25 to /30 without scratch paper.</li>
+  <li>Recognize IPv6 address types and explain why blocking ICMPv6 breaks IPv6.</li>
+  <li>Tell apart spine-leaf vs three-tier, SDN vs SD-WAN vs SASE, and Security Group vs NACL.</li>
+  <li>Walk the admin-distance ladder and know when longest-prefix match overrides it.</li>
+  <li>Configure VLANs, trunks, STP, and LACP with the right tool for the right job.</li>
+  <li>Pick the right 802.11 amendment, channel plan, and WPA generation for a deployment.</li>
+</ul>
+<div class="callout do">
+  <div class="c-label">Do this</div>
+  <p>Answer the check at the end of each section. Your hits and misses feed the
+  <strong>Knowledge Drill</strong> below, which brings each idea back right when you're
+  about to forget it.</p>
+</div>
+
+{# ---------------- KNOWLEDGE DRILL ---------------- #}
+<h2 id="drill"><span class="sec-no">⟳</span>Knowledge Drill</h2>
+<p class="sec-tag">Spaced recall on the whole doc — one button, no scrolling.</p>
+
+<p>Each section below ends with a short check. Your answers are logged on the server.
+Right answers come back on a schedule (1 → 3 → 7 days); wrong answers come back
+immediately. <strong>Two spaced wins turn a concept green.</strong> Hit the button any
+time — it serves only what's due.</p>
+
+<div class="drill">
+  <div class="drill-top">
+    {# scope selector — drill everything due, just shaky cards, or one section #}
+    <select class="drill-scope" id="drillScope" name="scope" title="What to drill">
+      <option value="due">Everything due</option>
+      <option value="shaky">Shaky only</option>
+      {% for s in sections %}<option value="{{ s.id }}">Section {{ s.num }} — {{ s.title }}</option>{% endfor %}
+    </select>
+    <button class="drill-btn" id="drillBtn"
+            hx-post="{{ url_for('cc.drill_start') }}"
+            hx-include="#drillScope"
+            hx-target="#drillStage"
+            hx-swap="innerHTML"
+            {% if due_count == 0 %}disabled{% endif %}>Start drill</button>
+    <span class="drill-due" id="drillDue">{% if due_count %}<b>{{ due_count }}</b> due for review{% else %}all caught up — nothing due{% endif %}</span>
+    <button class="qreset" id="qreset" title="Wipe all saved quiz progress"
+            hx-post="{{ url_for('cc.reset') }}"
+            hx-confirm="Wipe all saved quiz progress for this doc?"
+            hx-swap="none">reset quiz data</button>
+  </div>
+
+  {# at-a-glance stats: today's ring, the review forecast, retention count #}
+  <div class="drill-stats">
+    <div class="ring-wrap" title="Share of today's due queue you've cleared">
+      <svg class="ring" viewBox="0 0 64 64" width="64" height="64" aria-hidden="true">
+        <circle class="ring-bg" cx="32" cy="32" r="26"></circle>
+        <circle class="ring-fg" id="ringFg" cx="32" cy="32" r="26"></circle>
+      </svg>
+      <div class="ring-label"><b id="ringPct">—</b><span>today</span></div>
+    </div>
+    <div class="forecast">
+      <div class="fc"><b id="fcNow">—</b><span>due now</span></div>
+      <div class="fc"><b id="fcDay">—</b><span>next 24h</span></div>
+      <div class="fc"><b id="fcWeek">—</b><span>next 7 days</span></div>
+    </div>
+    <div class="retention" title="Questions that survived the full 1→3→7 day ladder">
+      <span class="ret-star">✦</span><b id="retCount">—</b><span>retained</span>
+    </div>
+  </div>
+
+  {# mastery: hand-rolled heat map (no-JS fallback) + ApexCharts donut beside it #}
+  <div class="mastery-grid">
+    <div>
+      <div class="hm" id="heatmap">
+        {% for c in concepts %}
+          <div class="cell{% if c.state %} st{{ c.state }}{% endif %}{% if c.retained %} retained{% endif %}"><span class="led"></span>{{ c.label }}{% if c.retained %}<span class="cell-star">✦</span>{% endif %}</div>
+        {% endfor %}
+      </div>
+      <div class="hm-key">red = shaky · amber = learning · green = solid · gray = untested · ✦ retained</div>
+    </div>
+    <div class="mastery-chart" id="masteryChart"></div>
+  </div>
+
+  {# review calendar (built client-side from /api/history) #}
+  <div class="calmap-wrap">
+    <div class="calmap" id="calmap"></div>
+    <div class="calmap-key">less <span class="day"></span><span class="day l1"></span><span class="day l2"></span><span class="day l3"></span><span class="day l4"></span> more · last 16 weeks</div>
+  </div>
+
+  <div class="drill-stage" id="drillStage"></div>
+
+  {# mistake log — lazy-loaded, toggled open/closed (see app.js) #}
+  <div class="mistakes" id="mistakesWrap">
+    <button class="mistakes-toggle" id="mistakesToggle">Show mistake log</button>
+    <button class="mistakes-toggle" id="miscToggle">Show broken mental models</button>
+    <div class="mistakes-body" id="mistakesBody"></div>
+    <div class="mistakes-body" id="misconceptionsBody"></div>
+  </div>
+</div>
+
+
+{# ---------------- EXAM SIMULATOR ---------------- #}
+<h2 id="exam"><span class="sec-no">▶</span>Exam Simulator</h2>
+<p class="sec-tag">Timed, no hints, score at the end — like the real thing.</p>
+
+<p>Pick a length and a clock, then sit it like the real exam: questions come one at
+a time, you can flag and revisit, and you get <strong>no feedback until you submit</strong>.
+This is a mock — it scores you and shows a full review, but it <strong>doesn't change
+your spaced-recall schedule</strong>. Misses still land in your mistake log and feed the
+broken-models view.</p>
+
+<div class="exam">
+  <form class="exam-setup" id="examSetup"
+        hx-post="{{ url_for('cc.exam_start') }}"
+        hx-target="#examStage" hx-swap="innerHTML">
+    <label>Questions
+      <select name="count">
+        <option value="5">5</option>
+        <option value="10" selected>10</option>
+        <option value="25">25</option>
+        <option value="all">All</option>
+      </select>
+    </label>
+    <label>Time
+      <select name="minutes">
+        <option value="5">5 min</option>
+        <option value="10" selected>10 min</option>
+        <option value="20">20 min</option>
+        <option value="30">30 min</option>
+      </select>
+    </label>
+    <button class="drill-btn" type="submit">Start exam</button>
+  </form>
+  <div class="exam-stage" id="examStage"></div>
+</div>
+
+{# ---------------- KNOWLEDGE MAP ---------------- #}
+<h2 id="map"><span class="sec-no">◇</span>Knowledge Map</h2>
+<p class="sec-tag">Concept dependencies and mastery state at a glance — click any node to drill it.</p>
+<div class="skilltree" id="skilltree"></div>
+<div class="hm-key">gray = untested · red = shaky · amber = learning · green = solid · ✦ retained · 🔒 locked (master its prerequisites first)</div>
+
+{# ---------------- SECTIONS ---------------- #}
+{% for s in sections %}
+  <h2 id="{{ s.id }}"><span class="sec-no">{{ s.num }}</span>{{ s.title }}</h2>
+  <p class="sec-tag">{{ s.tagline }}</p>
+  {{ s.body_html | safe }}
+
+  {# inline section check: render each question card interactively #}
+  {% if s.questions %}
+    <div class="quiz">
+      <div class="quiz-head">Section check</div>
+      <p class="quiz-sub">Answers are logged and feed the <a href="#drill">Knowledge Drill</a>.</p>
+      {% for q in s.questions %}
+        {% set locked = False %}
+        {% set in_drill = False %}
+        {% include 'partials/question_card.html' %}
+      {% endfor %}
+    </div>
+  {% endif %}
+{% endfor %}
+
+{% if not sections %}
+  {# Bare framework, no content authored yet. #}
+  <div class="callout bz">
+    <div class="c-label">Empty framework</div>
+    <p>This app has no content yet. Open <code>cc/seed.py</code> and follow the
+    worked example to add concepts, sections, and questions. Delete
+    <code>instance/cc.sqlite</code> and restart to re-seed.</p>
+  </div>
+{% else %}
+{# ---------------- END-OF-DOC CALLOUT ---------------- #}
+<div class="callout bz">
+  <div class="c-label">Done reading?</div>
+  <p>Everything you missed in the section checks is already queued. Jump back up to
+  the <a href="#drill">Knowledge Drill</a> and clear it.</p>
+</div>
+{% endif %}
+
+<hr>
+<p style="font-family:var(--mono);font-size:.72rem;color:var(--text-faint);">
+  Themed Learning · progress saved server-side
+</p>
+{% endblock %}

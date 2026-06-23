@@ -1,0 +1,136 @@
+{# ============================================================
+   One question card. Renders three question types (mc / scn / term) in two
+   states (interactive and locked). Used by inline section checks AND the drill.
+
+   Context:
+     q          - question view dict (id, qtype, concept_label, prompt_html,
+                  explanation_html, term_prompt, options[])
+     locked     - False = interactive; True = answered, show feedback
+     correct    - (locked only) did the user get it right
+     chosen_id  - (locked mc/scn) the option id the user picked
+     typed      - (locked term) the command the user entered
+     in_drill   - True when shown inside the Knowledge Drill (changes POST target
+                  and adds the Next/Finish button when locked)
+     last       - (drill, locked) True if this was the final drill question
+   ============================================================ #}
+
+{# Where an answer POSTs depends on context and type. #}
+{%- if in_drill -%}
+  {%- set answer_url = url_for('cc.drill_answer', qid=q.id) -%}
+{%- elif q.qtype == 'term' -%}
+  {%- set answer_url = url_for('cc.answer_term', qid=q.id) -%}
+{%- else -%}
+  {%- set answer_url = url_for('cc.answer', qid=q.id) -%}
+{%- endif -%}
+
+<div class="qcard{% if locked %} locked{% endif %}{% if q.qtype == 'term' %} qterm{% endif %}">
+  <span class="qtype">{{ 'scenario' if q.qtype == 'scn' else ('terminal' if q.qtype == 'term' else 'multiple choice') }} · {{ q.concept_label }}</span>
+  <p class="qtext">{{ q.prompt_html | safe }}</p>
+
+  {% if q.qtype == 'term' %}
+    {# ---------------- TERMINAL QUESTION ---------------- #}
+    {% if not locked %}
+      {# xterm.js mounts into .termq-emu (see app.js); Enter submits the form. #}
+      <div class="termq-emu" data-prompt="{{ q.term_prompt }}"></div>
+      <form class="termq-form"
+            hx-post="{{ answer_url }}"
+            hx-target="closest .qcard"
+            hx-swap="outerHTML">
+        <input type="hidden" name="typed" class="termq-input" value="">
+      </form>
+      <div class="termq-hint">type the command, then press <kbd>Enter</kbd></div>
+    {% else %}
+      {# locked: show a transcript of what was typed, coloured by correctness #}
+      <div class="termq-transcript"><span class="prompt">{{ q.term_prompt }} </span><span class="typed {{ 'ok' if correct else 'no' }}">{{ typed }}</span>{% if not correct %}
+<span class="expected">expected: {{ q.expected_cmd }}</span>{% endif %}</div>
+    {% endif %}
+
+  {% elif q.qtype == 'hotspot' %}
+    {# ---------------- HOTSPOT (click the diagram) ---------------- #}
+    {% if not locked %}
+      {# interactive: transparent clickable regions over the image; each posts its
+         option id exactly like an mc option (no answer leaked into the markup) #}
+      <div class="hotspot">
+        <img src="{{ url_for('static', filename=q.image_path) }}" alt="diagram" class="hotspot-img">
+        {% for o in q.options %}
+          <button type="button" class="hotspot-region"
+                  style="left:{{ o.region.x }}%;top:{{ o.region.y }}%;width:{{ o.region.w }}%;height:{{ o.region.h }}%;"
+                  title="{{ o.text_html | striptags }}"
+                  hx-post="{{ answer_url }}"
+                  hx-vals='{"option_id": {{ o.id }}}'
+                  hx-target="closest .qcard"
+                  hx-swap="outerHTML"></button>
+        {% endfor %}
+      </div>
+      <div class="termq-hint">click the correct region of the diagram</div>
+    {% else %}
+      {# locked: outline the correct region (green), your wrong pick (red) #}
+      <div class="hotspot locked">
+        <img src="{{ url_for('static', filename=q.image_path) }}" alt="diagram" class="hotspot-img">
+        {% for o in q.options %}
+          {% set cls = 'right' if o.is_correct else ('wrong' if o.id == chosen_id else 'dim') %}
+          <span class="hotspot-region {{ cls }}"
+                style="left:{{ o.region.x }}%;top:{{ o.region.y }}%;width:{{ o.region.w }}%;height:{{ o.region.h }}%;"></span>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+  {% else %}
+    <div class="qopts">
+      {% for o in q.options %}
+        {% if not locked %}
+          {# interactive: each option is an HTMX button sending its id #}
+          <button type="button" class="qopt"
+                  hx-post="{{ answer_url }}"
+                  hx-vals='{"option_id": {{ o.id }}}'
+                  hx-target="closest .qcard"
+                  hx-swap="outerHTML">
+            <span class="key">{{ o.key }}</span><span>{{ o.text_html | safe }}</span>
+          </button>
+        {% else %}
+          {# locked: paint right / wrong-pick / dimmed, by option id #}
+          {% set cls = 'right' if o.is_correct else ('wrong' if o.id == chosen_id else 'dim') %}
+          <div class="qopt {{ cls }}">
+            <span class="key">{{ o.key }}</span><span>{{ o.text_html | safe }}</span>
+          </div>
+        {% endif %}
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  {% if locked %}
+    {# ---------------- FEEDBACK (always exp; per-option only on a miss) ---------------- #}
+    <div class="qfb">
+      <div class="verdict {{ 'ok' if correct else 'no' }}">{{ '✓ Correct' if correct else '✗ Not quite' }}</div>
+      <p class="exp">{{ q.explanation_html | safe }}</p>
+      {% if misconception %}
+        {# the specific broken mental model this wrong pick reveals #}
+        <div class="misc-flag">
+          <span class="misc-flag-label">⚠ Broken model · {{ misconception.label | safe }}</span>
+          <p>{{ misconception.blurb | safe }}</p>
+        </div>
+      {% endif %}
+      {% if not correct and q.qtype != 'term' %}
+        <dl>
+          {% for o in q.options %}
+            {% if q.qtype == 'hotspot' %}
+              {# regions have no A/B/C key on the image, so label them by text #}
+              <dt class="{{ 'ok' if o.is_correct else 'no' }}">{{ o.text_html | striptags }}{{ ' ✓' if o.is_correct else '' }}</dt>
+            {% else %}
+              <dt class="{{ 'ok' if o.is_correct else 'no' }}">{{ o.key }}{{ ' ✓' if o.is_correct else '' }}</dt>
+            {% endif %}
+            <dd>{{ o.feedback_html | safe }}</dd>
+          {% endfor %}
+        </dl>
+      {% endif %}
+    </div>
+
+    {% if in_drill %}
+      {# advance the drill: replace the whole stage with the next card or summary #}
+      <button class="drill-next"
+              hx-post="{{ url_for('cc.drill_advance') }}"
+              hx-target="#drillStage"
+              hx-swap="innerHTML">{{ 'Finish →' if last else 'Next →' }}</button>
+    {% endif %}
+  {% endif %}
+</div>

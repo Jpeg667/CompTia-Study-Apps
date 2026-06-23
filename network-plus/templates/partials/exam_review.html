@@ -1,0 +1,44 @@
+{# Post-submit review: the score, then every question with your answer, the
+   correct answer, the explanation, and any misconception you tripped. A percentage
+   is honest HERE — an exam has a score (unlike the small-sample mastery states,
+   which we keep as discrete colours). Context: review[], correct, total, pct, elapsed. #}
+{% if total == 0 %}
+  <div class="drill-summary">No questions were available for the exam.</div>
+{% else %}
+  <div class="exam-result">
+    <div class="exam-score {{ 'pass' if pct >= 80 else ('mid' if pct >= 60 else 'fail') }}">
+      <div class="exam-score-pct">{{ pct }}%</div>
+      <div class="exam-score-sub"><b>{{ correct }}</b> / {{ total }} correct · {{ elapsed }}</div>
+    </div>
+
+    <div class="exam-review-list">
+      {% for r in review %}
+        <div class="exam-review-row {{ 'ok' if r.correct else 'no' }}">
+          <div class="err-head">
+            <span class="err-mark">{{ '✓' if r.correct else '✗' }}</span>
+            <span class="err-concept">{{ r.concept_label }}</span>
+          </div>
+          <p class="err-q">{{ r.prompt_html | safe }}</p>
+          <dl class="err-dl">
+            <dt class="{{ 'ok' if r.correct else 'no' }}">your answer</dt>
+            <dd>{{ r.your_html | safe }}</dd>
+            {% if not r.correct %}
+              <dt class="ok">correct</dt>
+              <dd>{{ r.correct_html | safe }}</dd>
+            {% endif %}
+            <dt>why</dt>
+            <dd>{{ r.explanation_html | safe }}</dd>
+          </dl>
+          {% if r.misconception %}
+            <div class="misc-flag">
+              <span class="misc-flag-label">⚠ Broken model · {{ r.misconception.label | safe }}</span>
+              <p>{{ r.misconception.blurb | safe }}</p>
+            </div>
+          {% endif %}
+        </div>
+      {% endfor %}
+    </div>
+
+    <button class="exam-retake" id="examRetake">← Back to exam setup</button>
+  </div>
+{% endif %}

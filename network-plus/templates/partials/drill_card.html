@@ -1,0 +1,6 @@
+{# A single drill question: the 'question N / M · concept' meta line, then an
+   interactive card wired to the drill endpoints. #}
+<div class="drill-meta">question {{ idx }} / {{ total }} · {{ q.concept_label }}</div>
+{% set locked = False %}
+{% set in_drill = True %}
+{% include 'partials/question_card.html' %}

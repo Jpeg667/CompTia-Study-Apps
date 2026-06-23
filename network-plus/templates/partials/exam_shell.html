@@ -1,0 +1,29 @@
+{# The exam shell. JS (app.js, initExam) takes over after this is swapped in:
+   it shows one card at a time, runs the countdown, drives the navigator/flagging,
+   and submits (manually or on timeout). The whole thing is one <form> so a submit
+   serialises every answer. Context: questions (exam views), minutes. #}
+<form id="examForm" class="exam-form"
+      hx-post="{{ url_for('cc.exam_submit') }}"
+      hx-target="#examStage" hx-swap="innerHTML"
+      data-minutes="{{ minutes }}" data-total="{{ questions|length }}">
+
+  <div class="exam-bar">
+    <div class="exam-timer" id="examTimer" title="Time remaining">--:--</div>
+    <div class="exam-pos"><span id="examPos">1</span> / {{ questions|length }}</div>
+    <div class="exam-dots" id="examDots"></div>
+    <button type="button" class="exam-submit" id="examSubmitBtn">Submit exam</button>
+  </div>
+
+  <div class="exam-cards" id="examCards">
+    {% for q in questions %}
+      {% set idx = loop.index0 %}
+      {% include 'partials/exam_card.html' %}
+    {% endfor %}
+  </div>
+
+  <div class="exam-controls">
+    <button type="button" class="exam-ctl" id="examPrev">← Prev</button>
+    <button type="button" class="exam-ctl flag" id="examFlag">⚑ Flag for review</button>
+    <button type="button" class="exam-ctl" id="examNext">Next →</button>
+  </div>
+</form>
