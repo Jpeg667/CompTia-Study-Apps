@@ -1,10 +1,13 @@
 """
-Network+ N10-009 — Domain 1: Networking Concepts (23%).
+Network+ N10-009 — full course, Domains 1-5.
 
 Content authored for the themed-learning Flask framework. Sourced from the
 CompTIA N10-009 official objectives, Professor Messer's free N10-009 video
 course, Cisco Networking Academy materials, IEEE 802 working group standards,
-and RFCs (791, 793, 1918, 4291, 7348).
+and RFCs (791, 793, 1034/1035, 1918, 2131, 4291, 4301, 5905, 7348, 8200).
+Topic organization is informed by widely cited community study notes for
+N10-009 (e.g. ioritzeguileor and stephenschoettler GitHub notes) and the
+older N10-007 community notes by HiroNewf; all wording here is original.
 
 Section ids:
     s1  OSI Model & Encapsulation
@@ -15,9 +18,20 @@ Section ids:
     s6  IPv4 Addressing & Subnetting
     s7  IPv6 Addressing
     s8  Cloud & Modern Environments
+    s9  Routing Technologies
+    s10 Switching Technologies
+    s11 Wireless Networking
+    s12 Documentation, Monitoring & Physical Ops
+    s13 Disaster Recovery & High Availability
+    s14 Network Services: DHCP, DNS & NTP
+    s15 VPN & Remote Access
+    s16 Security Fundamentals (CIA, AAA, Zero Trust)
+    s17 Common Network Attacks
+    s18 Hardening, Access Control & Physical Security
+    s19 Troubleshooting Methodology & Tools
+    s20 Common Network Issues
 
-Section ids s9 - s20 are reserved for Domains 2-5 which will be added in
-subsequent passes. Never renumber existing ids — Leitner records hang off them.
+Never renumber existing ids — Leitner records hang off them.
 """
 
 from .models import Concept, ConceptEdge, Misconception, Option, Question, Section, db
